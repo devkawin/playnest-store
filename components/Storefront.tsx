@@ -75,9 +75,9 @@ export default function Storefront({ initialProducts }: { initialProducts: Produ
       <header className="top"><div className="topin">
         <span className="logo">PlayNest</span>
         <span className="badge">Free shipping over ₹999</span>
-        <span style={{ flex: 1 }} />
+        <span className="spacer" />
         <button className="btn ghost" onClick={() => setShowCart(true)}>Cart ({cartCount})</button>
-        <a href="/admin">Admin</a>
+        <a className="adminlink" href="/admin">Admin</a>
       </div></header>
 
       <main className="wrap">
@@ -101,16 +101,15 @@ export default function Storefront({ initialProducts }: { initialProducts: Produ
           {visible.map((p) => (
             <article className="card" key={p.id}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.imageUrl || '/products/soft-ball.svg'} alt={p.name} onClick={() => setDetail(p)} />
+              <img className="thumb" src={p.imageUrl || '/products/soft-ball.svg'} alt={p.name} onClick={() => setDetail(p)} />
               <div className="body">
                 <div className="row"><span className="badge">{p.category}</span><span className="badge">{p.ageBand}</span>
                   {p.stock === 0 && <span className="badge out">Out of stock</span>}
                   {p.stock > 0 && p.stock <= 5 && <span className="badge out">Only {p.stock} left</span>}</div>
-                <b onClick={() => setDetail(p)} style={{ cursor: 'pointer' }}>{p.name}</b>
+                <span className="name" onClick={() => setDetail(p)}>{p.name}</span>
                 <div><span className="price">{inr(p.price)}</span><span className="mrp">{inr(p.mrp)}</span>
                   <span className="off">{Math.round((1 - p.price / p.mrp) * 100)}% off</span></div>
-                <span style={{ flex: 1 }} />
-                <div className="row">
+                <div className="row actions">
                   <button className="btn" disabled={p.stock === 0} onClick={() => { setQty(p, (cart[p.id] || 0) + 1); setShowCart(true); }}>
                     {p.stock === 0 ? 'Out of stock' : 'Add to cart'}</button>
                   <button className="btn ghost" onClick={() => toggleWish(p.id)}>{wishlist.includes(p.id) ? '♥ Saved' : '♡ Wishlist'}</button>
@@ -126,7 +125,7 @@ export default function Storefront({ initialProducts }: { initialProducts: Produ
         <div className="overlay" onClick={() => setDetail(null)} />
         <div className="modal"><div className="box">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={detail.imageUrl} alt={detail.name} style={{ width: '100%', borderRadius: 14 }} />
+          <img className="detailimg" src={detail.imageUrl} alt={detail.name} />
           <h2>{detail.name}</h2><p>{detail.description}</p>
           <p><span className="price">{inr(detail.price)}</span><span className="mrp">{inr(detail.mrp)}</span></p>
           <p>{detail.stock > 0 ? `${detail.stock} in stock` : 'Out of stock — check back soon'}</p>
@@ -145,16 +144,23 @@ export default function Storefront({ initialProducts }: { initialProducts: Produ
           {cartItems.map(({ product: p, qty }) => (
             <div key={p.id} className="row" style={{ justifyContent: 'space-between', borderBottom: '1px solid #eee', padding: '10px 0' }}>
               <div><b>{p.name}</b><br />{inr(p.price)} × {qty} = {inr(p.price * qty)}</div>
-              <div className="row">
-                <button onClick={() => setQty(p, qty - 1)}>−</button><span>{qty}</span>
-                <button onClick={() => setQty(p, qty + 1)} disabled={qty >= p.stock}>+</button>
+              <div className="qty">
+                <button aria-label="Decrease quantity" onClick={() => setQty(p, qty - 1)}>−</button><span className="n">{qty}</span>
+                <button aria-label="Increase quantity" onClick={() => setQty(p, qty + 1)} disabled={qty >= p.stock}>+</button>
               </div>
             </div>
           ))}
           {cartItems.length > 0 && (<>
             <div className="field"><label>Promo code</label>
-              <input value={promo} onChange={(e) => setPromo(e.target.value)} placeholder="PLAY10" /></div>
-            <p>Subtotal {inr(subtotal)}<br />Discount −{inr(discount)}<br />
+              <input value={promo} onChange={(e) => setPromo(e.target.value)} placeholder="Enter promo code" autoCapitalize="characters" />
+              {discount > 0
+                ? <p className="promo-msg ok">PLAY10 applied — 10% off your subtotal.</p>
+                : promo.trim()
+                  ? <p className="promo-msg bad">That code isn’t valid. Try PLAY10 for 10% off.</p>
+                  : <p className="promo-msg">Hint: PLAY10 gives 10% off.</p>}
+            </div>
+            <p className="totals">Subtotal {inr(subtotal)}<br />
+              {discount > 0 && <span className="disc">Discount −{inr(discount)}<br /></span>}
               Shipping {shipping === 0 ? 'FREE' : inr(shipping)}<br /><b>Total {inr(total)}</b></p>
             {!checkout && <button className="btn" style={{ width: '100%' }} onClick={() => setCheckout(true)}>Checkout</button>}
           </>)}

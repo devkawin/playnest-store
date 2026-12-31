@@ -41,6 +41,9 @@ connection string into `DATABASE_URL`.
 | --- | --- | --- |
 | `DATABASE_URL` | Yes | Postgres connection string (Neon/Supabase) |
 | `ADMIN_PASSWORD` | Yes | Password for the `/admin` panel |
+| `RESEND_API_KEY` | No | Enables new-order email notifications via [Resend](https://resend.com) |
+| `ORDER_NOTIFY_EMAIL` | No | Inbox that receives new-order emails (default `yes.kawin@gmail.com`) |
+| `RESEND_FROM` | No | Sender address (default `PlayNest Orders <onboarding@resend.dev>`) |
 | `RAZORPAY_KEY_ID` | No | Enables Razorpay online payments |
 | `RAZORPAY_KEY_SECRET` | No | Razorpay secret key |
 | `NEXT_PUBLIC_RAZORPAY_KEY_ID` | No | Razorpay key ID exposed to the browser |
@@ -81,6 +84,23 @@ DATABASE_URL="<your production connection string>" npm run db:seed
 
 7. Open your Netlify link to shop, and `<your-link>/admin` to manage stock
    and orders. Every future `git push` redeploys automatically.
+
+## Order email notifications
+
+When an order is placed, the store can email the owner the order details
+(customer, phone, address, payment, items and total, with a link to `/admin`).
+It uses [Resend](https://resend.com) — no extra packages, just its HTTP API:
+
+1. Create a free Resend account and an API key.
+2. Set `RESEND_API_KEY` (and optionally `ORDER_NOTIFY_EMAIL` / `RESEND_FROM`)
+   in `.env` locally, or in Netlify under **Site settings → Environment
+   variables**, then redeploy.
+3. The default sender `onboarding@resend.dev` can send to the email address
+   of your own Resend account, which is enough for owner notifications. To
+   send from your own domain, verify it in Resend and set `RESEND_FROM`.
+
+If `RESEND_API_KEY` is missing or sending fails, the order still goes through
+— the failure is only logged.
 
 ## Custom domain
 

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { sendOrderNotification } from '@/lib/order-email';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
@@ -42,6 +43,13 @@ export async function POST(req: NextRequest) {
         include: { items: true },
       });
     });
+    // Notify the owner by email. Never let an email problem fail the order:
+    // sendOrderNotification swallows its own errors, and we guard anyway.
+    try {
+      await sendOrderNotification(order);
+    } catch (e) {
+      console.error('[order-email] Unexpected notification error:', e);
+    }
     return NextResponse.json({ order });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : 'Could not place order.' }, { status: 400 });

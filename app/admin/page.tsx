@@ -81,10 +81,10 @@ export default function Admin() {
 
   return (
     <main className="wrap">
-      <div className="row"><h1 style={{ flex: 1 }}>PlayNest Admin</h1>
+      <div className="row"><h1 className="admin-title" style={{ flex: 1, margin: '8px 0' }}>PlayNest Admin</h1>
         <a href="/">View store</a>
         <button className="btn ghost" onClick={async () => { await fetch('/api/admin/logout', { method: 'POST' }); setAuthed(false); }}>Log out</button></div>
-      <div className="row">
+      <div className="stats">
         <div className="stat">Revenue<b>{inr(revenue)}</b></div>
         <div className="stat">Orders<b>{orders.length}</b></div>
         <div className="stat">Units in stock<b>{units}</b></div>
@@ -107,14 +107,14 @@ export default function Admin() {
         </div>
         <table><thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Visible</th><th>Actions</th></tr></thead>
           <tbody>{visible.map((p) => (
-            <tr key={p.id}><td><b>{p.name}</b><br />{p.category} · {p.ageBand}</td>
-              <td>{inr(p.price)}<br /><span className="mrp">{inr(p.mrp)}</span></td>
-              <td><div className="row"><button onClick={() => setStock(p, p.stock - 1)}>−</button>
-                <input style={{ width: 60 }} type="number" defaultValue={p.stock} key={p.stock}
+            <tr key={p.id}><td data-label="Product"><b>{p.name}</b><br /><span className="sub">{p.category} · {p.ageBand}</span></td>
+              <td data-label="Price"><span className="cell">{inr(p.price)} <span className="mrp">{inr(p.mrp)}</span></span></td>
+              <td data-label="Stock"><div className="qty"><button aria-label="Decrease stock" onClick={() => setStock(p, p.stock - 1)}>−</button>
+                <input type="number" inputMode="numeric" defaultValue={p.stock} key={p.stock}
                   onBlur={(e) => setStock(p, Number(e.target.value))} />
-                <button onClick={() => setStock(p, p.stock + 1)}>+</button></div></td>
-              <td>{p.hidden ? 'Hidden' : 'Live'}</td>
-              <td><div className="row">
+                <button aria-label="Increase stock" onClick={() => setStock(p, p.stock + 1)}>+</button></div></td>
+              <td data-label="Visible"><span className="cell">{p.hidden ? 'Hidden' : 'Live'}</span></td>
+              <td data-label="Actions"><div className="rowbtns">
                 <button className="btn ghost" onClick={() => setEditing({ ...p })}>Edit</button>
                 <button className="btn ghost" onClick={async () => {
                   await fetch('/api/admin/products', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...p, hidden: !p.hidden }) }); load();
@@ -127,11 +127,11 @@ export default function Admin() {
       {tab === 'orders' && (
         <table><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th></tr></thead>
           <tbody>{orders.map((o) => (
-            <tr key={o.id}><td><b>{o.orderNumber}</b><br />{new Date(o.createdAt).toLocaleString('en-IN')}<br />{o.paymentMethod} · {o.paymentStatus}</td>
-              <td>{o.customerName}<br />{o.phone}<br />{o.address}, {o.city} {o.pincode}</td>
-              <td>{o.items.map((i) => `${i.name} × ${i.quantity}`).join(', ')}</td>
-              <td>{inr(o.total)}</td>
-              <td><select value={o.status} onChange={(e) => setOrderStatus(o.id, e.target.value)}>
+            <tr key={o.id}><td data-label="Order"><b>{o.orderNumber}</b><br /><span className="sub">{new Date(o.createdAt).toLocaleString('en-IN')} · {o.paymentMethod} · {o.paymentStatus}</span></td>
+              <td data-label="Customer"><span className="cell">{o.customerName}<br />{o.phone}<br />{o.address}, {o.city} {o.pincode}</span></td>
+              <td data-label="Items"><span className="cell">{o.items.map((i) => `${i.name} × ${i.quantity}`).join(', ')}</span></td>
+              <td data-label="Total"><span className="cell">{inr(o.total)}</span></td>
+              <td data-label="Status"><select value={o.status} onChange={(e) => setOrderStatus(o.id, e.target.value)}>
                 {STATUSES.map((s) => <option key={s}>{s}</option>)}</select></td></tr>
           ))}</tbody></table>
       )}

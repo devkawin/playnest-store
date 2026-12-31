@@ -10,7 +10,9 @@ type Order = {
   items: { id: number; name: string; price: number; quantity: number }[];
 };
 const STATUSES = ['Confirmed', 'Packed', 'Shipped', 'Delivered', 'Cancelled'];
-const blank = { name: '', description: '', price: 0, mrp: 0, category: 'Toys', ageBand: '3-5 years', stock: 0, imageUrl: '', hidden: false };
+const blank = { name: '', description: '', tagline: '', badge: '', ageLabel: '', highlights: '[]', price: 0, mrp: 0, category: 'Building', ageBand: '3-5', stock: 0, imageUrl: '', hidden: false };
+const CATEGORIES = ['Building', 'Plush & Soft', 'STEM', 'Puzzles & Games', 'Vehicles & Outdoor', 'Art & Craft', 'Baby & Toddler'];
+const AGE_BANDS = ['1-3', '3-5', '6-8', '9+'];
 
 export default function Admin() {
   const [authed, setAuthed] = useState<boolean | null>(null);
@@ -60,13 +62,19 @@ export default function Admin() {
 
   if (authed === null) return <main className="wrap"><p>Loading…</p></main>;
   if (!authed) return (
-    <main className="wrap" style={{ maxWidth: 420 }}>
-      <h1>PlayNest Admin</h1>
+    <main className="wrap" style={{ maxWidth: 420, paddingTop: 48 }}>
+      <div className="row" style={{ marginBottom: 6 }}>
+        <span className="logo-mark" aria-hidden>🧸</span>
+        <span className="wordmark">Play<em>Nest</em></span>
+      </div>
+      <h1 className="admin-title">Owner admin</h1>
+      <p style={{ color: 'var(--muted)' }}>Manage stock, products and orders for your store.</p>
       <div className="field"><label>Admin password</label>
         <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && login()} /></div>
       {error && <p style={{ color: '#b91c1c' }}>{error}</p>}
-      <button className="btn" onClick={login}>Log in</button>
+      <button className="btn" style={{ width: '100%' }} onClick={login}>Log in</button>
+      <p style={{ textAlign: 'center' }}><a href="/">← Back to store</a></p>
     </main>
   );
 
@@ -81,7 +89,9 @@ export default function Admin() {
 
   return (
     <main className="wrap">
-      <div className="row"><h1 className="admin-title" style={{ flex: 1, margin: '8px 0' }}>PlayNest Admin</h1>
+      <div className="row" style={{ margin: '10px 0 16px' }}>
+        <span className="logo-mark" aria-hidden>🧸</span>
+        <h1 className="admin-title" style={{ flex: 1, margin: 0 }}>PlayNest Admin</h1>
         <a href="/">View store</a>
         <button className="btn ghost" onClick={async () => { await fetch('/api/admin/logout', { method: 'POST' }); setAuthed(false); }}>Log out</button></div>
       <div className="stats">
@@ -90,7 +100,7 @@ export default function Admin() {
         <div className="stat">Units in stock<b>{units}</b></div>
         <div className="stat">Low / out of stock<b>{alerts.length}</b></div>
       </div>
-      {alerts.length > 0 && <p>Needs attention: {alerts.map((p) => `${p.name} (${p.stock})`).join(', ')}</p>}
+      {alerts.length > 0 && <p className="alertline">Needs attention: {alerts.map((p) => `${p.name} (${p.stock})`).join(', ')}</p>}
       <div className="row" style={{ margin: '16px 0' }}>
         <button className={tab === 'inventory' ? 'btn' : 'btn ghost'} onClick={() => setTab('inventory')}>Inventory</button>
         <button className={tab === 'orders' ? 'btn' : 'btn ghost'} onClick={() => setTab('orders')}>Orders</button>
@@ -107,7 +117,7 @@ export default function Admin() {
         </div>
         <table><thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Visible</th><th>Actions</th></tr></thead>
           <tbody>{visible.map((p) => (
-            <tr key={p.id}><td data-label="Product"><b>{p.name}</b><br /><span className="sub">{p.category} · {p.ageBand}</span></td>
+            <tr key={p.id}><td data-label="Product">{p.imageUrl && /* eslint-disable-next-line @next/next/no-img-element */ <img className="mini" src={p.imageUrl} alt="" />}<b>{p.name}</b><br /><span className="sub">{p.category} · {p.ageLabel || p.ageBand}{p.badge ? ` · ${p.badge}` : ''}</span></td>
               <td data-label="Price"><span className="cell">{inr(p.price)} <span className="mrp">{inr(p.mrp)}</span></span></td>
               <td data-label="Stock"><div className="qty"><button aria-label="Decrease stock" onClick={() => setStock(p, p.stock - 1)}>−</button>
                 <input type="number" inputMode="numeric" defaultValue={p.stock} key={p.stock}
@@ -115,7 +125,7 @@ export default function Admin() {
                 <button aria-label="Increase stock" onClick={() => setStock(p, p.stock + 1)}>+</button></div></td>
               <td data-label="Visible"><span className="cell">{p.hidden ? 'Hidden' : 'Live'}</span></td>
               <td data-label="Actions"><div className="rowbtns">
-                <button className="btn ghost" onClick={() => setEditing({ ...p })}>Edit</button>
+                <button className="btn ghost" onClick={() => setEditing({ ...blank, ...p, tagline: p.tagline || '', badge: p.badge || '', ageLabel: p.ageLabel || '', highlights: p.highlights || '[]' })}>Edit</button>
                 <button className="btn ghost" onClick={async () => {
                   await fetch('/api/admin/products', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...p, hidden: !p.hidden }) }); load();
                 }}>{p.hidden ? 'Show' : 'Hide'}</button>
@@ -140,10 +150,21 @@ export default function Admin() {
         <div className="overlay" onClick={() => setEditing(null)} />
         <div className="modal"><div className="box">
           <h2>{editing.id ? 'Edit product' : 'Add product'}</h2>
-          {(['name', 'description', 'category', 'ageBand', 'imageUrl'] as const).map((f) => (
-            <div className="field" key={f}><label>{f === 'imageUrl' ? 'Image URL (or /products/… path)' : f}</label>
-              <input value={String(editing[f])} onChange={(e) => setEditing({ ...editing, [f]: e.target.value })} /></div>
+          {(['name', 'tagline', 'description', 'badge', 'ageLabel', 'imageUrl'] as const).map((f) => (
+            <div className="field" key={f}><label>{f === 'imageUrl' ? 'Image URL (or /products/… path)' : f === 'ageLabel' ? 'Age label (e.g. Ages 3+)' : f[0].toUpperCase() + f.slice(1)}</label>
+              <input value={String(editing[f] ?? '')} onChange={(e) => setEditing({ ...editing, [f]: e.target.value })} /></div>
           ))}
+          <div className="field"><label>Category</label>
+            <select value={editing.category} onChange={(e) => setEditing({ ...editing, category: e.target.value })}>
+              {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+            </select></div>
+          <div className="field"><label>Age band (filter)</label>
+            <select value={editing.ageBand} onChange={(e) => setEditing({ ...editing, ageBand: e.target.value })}>
+              {AGE_BANDS.map((a) => <option key={a} value={a}>{a} yrs</option>)}
+            </select></div>
+          <div className="field"><label>Highlights (one per line)</label>
+            <textarea rows={4} value={(() => { try { return (JSON.parse(editing.highlights || '[]') as string[]).join('\n'); } catch { return editing.highlights || ''; } })()}
+              onChange={(e) => setEditing({ ...editing, highlights: JSON.stringify(e.target.value.split('\n').map((x) => x.trim()).filter(Boolean)) })} /></div>
           {(['price', 'mrp', 'stock'] as const).map((f) => (
             <div className="field" key={f}><label>{f === 'mrp' ? 'MRP (₹)' : f === 'price' ? 'Price (₹)' : 'Stock'}</label>
               <input type="number" value={editing[f]} onChange={(e) => setEditing({ ...editing, [f]: Number(e.target.value) })} /></div>

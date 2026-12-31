@@ -11,6 +11,10 @@ model Product {
   id          Int         @id @default(autoincrement())
   name        String
   description String      @default("")
+  tagline     String      @default("")
+  badge       String      @default("")
+  ageLabel    String      @default("")
+  highlights  String      @default("[]") // JSON array of strings
   price       Int // rupees
   mrp         Int // rupees
   category    String
